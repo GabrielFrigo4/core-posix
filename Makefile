@@ -9,33 +9,39 @@ MAKEFLAGS += --no-print-directory -s
 
 SUBDIRS = rtdo rtgo
 
-.PHONY: all help build debug check format clang-format prettier format-c format-docs format-check format-check-c format-check-docs clean install
+.PHONY: actions actions-audit actions-logs actions-logs-all actions-rerun actions-cancel hooks ci all help build debug check format clang-format prettier format-c format-docs format-check format-check-c format-check-docs clean install
 
 all: help
+
+ACTIONS_REPOS = .
+UI            = sh .scripts/ui.sh
 
 ### ================================
 ### HELP & DOCUMENTATION
 ### ================================
 help:
-	_e=$$'\e'; \
-	cmd() { printf "    $${_e}[36mmake %-20s$${_e}[0m %s\n" "$$1" "$$2"; }; \
-	sec() { printf "\n  $${_e}[1;33m%s$${_e}[0m\n" "$$1"; }; \
-	sub() { printf "  $${_e}[1;34m  ── %s ──$${_e}[0m\n" "$$1"; }; \
-	printf "\n  $${_e}[1;37mCore POSIX — Suíte de Utilitários em C99 / POSIX$${_e}[0m\n"; \
-	printf "  ============================================================\n"; \
-	sec "Compilação & Build:"; \
-	cmd "build"          "Compila todos os utilitários (rtdo, rtgo)"; \
-	cmd "debug"          "Compila em modo debug com símbolos (-g)"; \
-	cmd "install"        "Instala os binários compilados no sistema"; \
-	sec "Qualidade & Testes:"; \
-	cmd "check"          "Executa testes unitários e valida formatação"; \
-	cmd "format"         "Formata códigos C (clang-format) e docs (prettier)"; \
-	cmd "clang-format"   "Formata arquivos C/Header com clang-format"; \
-	cmd "prettier"       "Formata documentações e configs com Prettier"; \
-	cmd "format-check"   "Verifica se a formatação está em conformidade"; \
-	sec "Limpeza:"; \
-	cmd "clean"          "Remove artefatos compilados em todos os subdiretórios"; \
-	echo ""
+	. ./.scripts/ui.sh; \
+	printf "\n  Core POSIX — Suíte de Utilitários em C99 / POSIX\n"; \
+	_ui_help_sec "Compilação & Build:"; \
+	_ui_help_cmd "build"          "Compila todos os utilitários (rtdo, rtgo)"; \
+	_ui_help_cmd "debug"          "Compila em modo debug com símbolos (-g)"; \
+	_ui_help_cmd "install"        "Instala os binários compilados no sistema"; \
+	_ui_help_sec "Qualidade & Testes:"; \
+	_ui_help_cmd "check"          "Executa testes unitários e valida formatação"; \
+	_ui_help_cmd "format"         "Formata códigos C (clang-format) e docs (prettier)"; \
+	_ui_help_cmd "clang-format"   "Formata arquivos C/Header com clang-format"; \
+	_ui_help_cmd "prettier"       "Formata documentações e configs com Prettier"; \
+	_ui_help_cmd "format-check"   "Verifica se a formatação está em conformidade"; \
+	_ui_help_sec "Limpeza:"; \
+	_ui_help_cmd "clean"          "Remove artefatos compilados em todos os subdiretórios"; \
+	_ui_help_sec "CI/CD & GitHub Actions:"; \
+	_ui_help_cmd "actions"          "Resumo enxuto dos últimos runs de CI/CD (via gh)"; \
+	_ui_help_cmd "actions-audit"    "Auditoria estruturada de CI/CD (jobs, falhas e sinais)"; \
+	_ui_help_cmd "actions-logs"     "Exibe logs de falha dos últimos runs (via gh)"; \
+	_ui_help_cmd "actions-logs-all" "Exibe log completo de todos os últimos runs (via gh)"; \
+	_ui_help_cmd "actions-rerun"    "Re-executa apenas jobs falhos/cancelados"; \
+	_ui_help_cmd "actions-cancel"   "Cancela todos os runs ativos/travados"; \
+	printf '\n'
 
 ### ================================
 ### BUILD & COMPILATION
@@ -104,3 +110,33 @@ install:
 	for dir in $(SUBDIRS); do \
 		(cd "$$dir" && $(MAKE) install); \
 	done
+
+hooks:
+	$(UI) step "Configurando ganchos Git (.githooks)..."
+	chmod 0755 .githooks/pre-commit .githooks/commit-msg 2> "/dev/null" || true
+	git config core.hooksPath .githooks 2> "/dev/null" || true
+	$(UI) ok "core.hooksPath -> .githooks"
+
+ci: check
+	$(UI) ok "Pipeline local CI concluído"
+
+### ================================
+### GITHUB ACTIONS CLI
+### ================================
+actions:
+	PYTHONDONTWRITEBYTECODE=1 python3 .scripts/actions.py summary $(ACTIONS_REPOS)
+
+actions-audit:
+	PYTHONDONTWRITEBYTECODE=1 python3 .scripts/actions.py audit $(ACTIONS_REPOS)
+
+actions-logs:
+	PYTHONDONTWRITEBYTECODE=1 python3 .scripts/actions.py logs-failed $(ACTIONS_REPOS)
+
+actions-logs-all:
+	PYTHONDONTWRITEBYTECODE=1 python3 .scripts/actions.py logs-all $(ACTIONS_REPOS)
+
+actions-rerun:
+	PYTHONDONTWRITEBYTECODE=1 python3 .scripts/actions.py rerun $(ACTIONS_REPOS)
+
+actions-cancel:
+	PYTHONDONTWRITEBYTECODE=1 python3 .scripts/actions.py cancel $(ACTIONS_REPOS)
