@@ -76,7 +76,7 @@ format-c:
 format-docs:
 	if command -v prettier > "/dev/null" 2>&1; then \
 		find . -type f \( -name "*.md" -o -name "*.json" -o -name "*.jsonc" -o -name "*.yml" -o -name "*.yaml" -o -name "*.html" -o -name "*.css" \) \
-			-not -path "*/OSS/*" -not -path "*/.git/*" -not -path "*/.venv/*" -not -path "*/node_modules/*" \
+			-not -path "*/.git/*" -not -path "*/.venv/*" -not -path "*/node_modules/*" \
 			-not -path "*/var/*" -not -path "*/tmp/*" -not -path "*/build/*" -not -path "*/dist/*" \
 			-not -path "*/target/*" -not -path "*/.cache/*" \
 			-exec prettier --write {} + 2> "/dev/null" || true; \
@@ -90,7 +90,7 @@ format-check-c:
 format-check-docs:
 	if command -v prettier > "/dev/null" 2>&1; then \
 		find . -type f \( -name "*.md" -o -name "*.json" -o -name "*.jsonc" -o -name "*.yml" -o -name "*.yaml" -o -name "*.html" -o -name "*.css" \) \
-			-not -path "*/OSS/*" -not -path "*/.git/*" -not -path "*/.venv/*" -not -path "*/node_modules/*" \
+			-not -path "*/.git/*" -not -path "*/.venv/*" -not -path "*/node_modules/*" \
 			-not -path "*/var/*" -not -path "*/tmp/*" -not -path "*/build/*" -not -path "*/dist/*" \
 			-not -path "*/target/*" -not -path "*/.cache/*" \
 			-exec prettier --check {} +; \
