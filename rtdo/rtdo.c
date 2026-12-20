@@ -18,6 +18,8 @@
 #include <termios.h>
 #include <unistd.h>
 
+extern char **environ;
+
 #if defined(__linux__)
 #include <shadow.h>
 #endif
@@ -65,22 +67,30 @@ static int is_authorized_group(void)
 		return 1;
 	}
 
-	gid_t groups[MAX_SUPP_GROUPS];
-	int ngroups = getgroups(MAX_SUPP_GROUPS, groups);
+	int ngroups = getgroups(0, NULL);
 	if (ngroups <= 0)
 	{
 		return 0;
 	}
 
-	for (int i = 0; i < ngroups; i++)
+	gid_t *groups = calloc((size_t)ngroups, sizeof(gid_t));
+	if (groups == NULL)
+	{
+		return 0;
+	}
+
+	int actual = getgroups(ngroups, groups);
+	int found = 0;
+	for (int i = 0; i < actual; i++)
 	{
 		if (groups[i] == target_gid)
 		{
-			return 1;
+			found = 1;
+			break;
 		}
 	}
-
-	return 0;
+	free(groups);
+	return found;
 }
 
 static const char *get_user_hash(const struct passwd *pwd)
@@ -191,21 +201,66 @@ static int read_password_tty(const char *prompt, char *buffer, size_t size)
 	return g_interrupted ? -1 : 0;
 }
 
+static int consttime_streq(const char *a, const char *b)
+{
+	size_t la = strlen(a);
+	size_t lb = strlen(b);
+	size_t max_len = la > lb ? la : lb;
+	unsigned char diff = (unsigned char)(la != lb);
+	for (size_t i = 0; i < max_len; i++)
+	{
+		unsigned char ca = (i < la) ? (unsigned char)a[i] : 0;
+		unsigned char cb = (i < lb) ? (unsigned char)b[i] : 0;
+		diff |= (unsigned char)(ca ^ cb);
+	}
+	return diff == 0;
+}
+
 static void sanitize_environment(void)
 {
-	unsetenv("LD_PRELOAD");
-	unsetenv("LD_LIBRARY_PATH");
-	unsetenv("IFS");
-
-	const char *path = getenv("PATH");
-	if (path == NULL || path[0] == '\0')
+	static const char *const keep_vars[] = {
+	    "TERM", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "COLORTERM", "NO_COLOR"
+	};
+	char *saved[sizeof(keep_vars) / sizeof(keep_vars[0])];
+	for (size_t i = 0; i < sizeof(keep_vars) / sizeof(keep_vars[0]); i++)
 	{
-#if defined(_PATH_DEFPATH)
-		setenv("PATH", _PATH_DEFPATH, 1);
-#else
-		setenv("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", 1);
-#endif
+		const char *val = getenv(keep_vars[i]);
+		saved[i] = val ? strdup(val) : NULL;
 	}
+	if (environ != NULL)
+	{
+		while (environ[0] != NULL)
+		{
+			const char *eq = strchr(environ[0], '=');
+			if (eq == NULL)
+			{
+				break;
+			}
+			size_t nlen = (size_t)(eq - environ[0]);
+			char *name = malloc(nlen + 1);
+			if (name == NULL)
+			{
+				break;
+			}
+			memcpy(name, environ[0], nlen);
+			name[nlen] = '\0';
+			unsetenv(name);
+			free(name);
+		}
+	}
+	for (size_t i = 0; i < sizeof(keep_vars) / sizeof(keep_vars[0]); i++)
+	{
+		if (saved[i] != NULL)
+		{
+			setenv(keep_vars[i], saved[i], 1);
+			free(saved[i]);
+		}
+	}
+#if defined(_PATH_DEFPATH)
+	setenv("PATH", _PATH_DEFPATH, 1);
+#else
+	setenv("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", 1);
+#endif
 }
 
 static int authenticate_user(const struct passwd *pwd)
@@ -238,7 +293,7 @@ static int authenticate_user(const struct passwd *pwd)
 	computed_hash = crypt(password, target_hash);
 	explicit_bzero(password, sizeof(password));
 
-	if (computed_hash == NULL || strcmp(computed_hash, target_hash) != 0)
+	if (computed_hash == NULL || !consttime_streq(computed_hash, target_hash))
 	{
 		fprintf(stderr, "rtdo: incorrect password.\n");
 		return -1;

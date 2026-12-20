@@ -10,7 +10,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
+#include <string.h>
 #include <unistd.h>
+
+extern char **environ;
 
 #define MAX_SUPP_GROUPS 64
 
@@ -58,19 +61,49 @@ static int is_authorized_group(void)
 
 static void sanitize_environment(void)
 {
-	unsetenv("LD_PRELOAD");
-	unsetenv("LD_LIBRARY_PATH");
-	unsetenv("IFS");
-
-	const char *path = getenv("PATH");
-	if (path == NULL || path[0] == '\0')
+	static const char *const keep_vars[] = {
+	    "TERM", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "COLORTERM", "NO_COLOR"
+	};
+	char *saved[sizeof(keep_vars) / sizeof(keep_vars[0])];
+	for (size_t i = 0; i < sizeof(keep_vars) / sizeof(keep_vars[0]); i++)
 	{
-#if defined(_PATH_DEFPATH)
-		setenv("PATH", _PATH_DEFPATH, 1);
-#else
-		setenv("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", 1);
-#endif
+		const char *val = getenv(keep_vars[i]);
+		saved[i] = val ? strdup(val) : NULL;
 	}
+	if (environ != NULL)
+	{
+		while (environ[0] != NULL)
+		{
+			const char *eq = strchr(environ[0], '=');
+			if (eq == NULL)
+			{
+				break;
+			}
+			size_t nlen = (size_t)(eq - environ[0]);
+			char *name = malloc(nlen + 1);
+			if (name == NULL)
+			{
+				break;
+			}
+			memcpy(name, environ[0], nlen);
+			name[nlen] = '\0';
+			unsetenv(name);
+			free(name);
+		}
+	}
+	for (size_t i = 0; i < sizeof(keep_vars) / sizeof(keep_vars[0]); i++)
+	{
+		if (saved[i] != NULL)
+		{
+			setenv(keep_vars[i], saved[i], 1);
+			free(saved[i]);
+		}
+	}
+#if defined(_PATH_DEFPATH)
+	setenv("PATH", _PATH_DEFPATH, 1);
+#else
+	setenv("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", 1);
+#endif
 }
 
 static int assume_root(void)

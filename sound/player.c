@@ -28,7 +28,7 @@ static void play_stream(FILE *file, int dsp_fd, uint32_t total_bytes)
 		{
 			break;
 		}
-		remaining -= bytes_written;
+		remaining -= (uint32_t)bytes_written;
 	}
 
 	ioctl(dsp_fd, SNDCTL_DSP_SYNC, NULL);
@@ -69,7 +69,7 @@ int main(int argc, char **argv)
 	}
 
 	int dsp_fd = oss_open_device(
-	    device, O_WRONLY, oss_format, header.num_channels, header.sample_rate
+	    device, O_WRONLY, oss_format, (int)header.num_channels, (int)header.sample_rate
 	);
 	if (dsp_fd < 0)
 	{

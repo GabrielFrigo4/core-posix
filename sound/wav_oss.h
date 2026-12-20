@@ -33,7 +33,7 @@ typedef struct
 
 static inline WavHeader wav_header_init(uint32_t sample_rate, uint16_t channels, uint16_t bits)
 {
-	uint16_t bytes_per_sample = bits / 8;
+	uint16_t bytes_per_sample = (uint16_t)(bits / 8);
 	return (WavHeader){
 	    .riff_id = {'R', 'I', 'F', 'F'},
 	    .riff_size = 0,
@@ -44,7 +44,7 @@ static inline WavHeader wav_header_init(uint32_t sample_rate, uint16_t channels,
 	    .num_channels = channels,
 	    .sample_rate = sample_rate,
 	    .byte_rate = sample_rate * channels * bytes_per_sample,
-	    .block_align = channels * bytes_per_sample,
+	    .block_align = (uint16_t)(channels * bytes_per_sample),
 	    .bits_per_sample = bits,
 	    .data_id = {'d', 'a', 't', 'a'},
 	    .data_size = 0,
@@ -80,8 +80,10 @@ static inline int wav_bits_to_oss_format(uint16_t bits)
 		return AFMT_U8;
 	case 16:
 		return AFMT_S16_LE;
+#ifdef AFMT_S32_LE
 	case 32:
 		return AFMT_S32_LE;
+#endif
 	default:
 		return -1;
 	}

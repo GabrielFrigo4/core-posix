@@ -16,7 +16,7 @@ static void *wait_for_enter(void *arg)
 
 static void update_wav_sizes(FILE *file, uint32_t pcm_bytes)
 {
-	uint32_t riff_size = pcm_bytes + sizeof(WavHeader) - 8;
+	uint32_t riff_size = pcm_bytes + (uint32_t)sizeof(WavHeader) - 8U;
 	fseek(file, 4, SEEK_SET);
 	fwrite(&riff_size, sizeof(uint32_t), 1, file);
 	fseek(file, 40, SEEK_SET);
@@ -35,8 +35,8 @@ static uint32_t capture_stream(int dsp_fd, FILE *file)
 		{
 			break;
 		}
-		fwrite(buffer, 1, bytes_read, file);
-		total_bytes += bytes_read;
+		fwrite(buffer, 1, (size_t)bytes_read, file);
+		total_bytes += (uint32_t)bytes_read;
 	}
 
 	return total_bytes;
@@ -51,7 +51,7 @@ int main(int argc, char **argv)
 	const uint16_t channels = 2;
 	const uint16_t bits = 16;
 
-	int dsp_fd = oss_open_device(device, O_RDONLY, AFMT_S16_LE, channels, sample_rate);
+	int dsp_fd = oss_open_device(device, O_RDONLY, AFMT_S16_LE, (int)channels, (int)sample_rate);
 	if (dsp_fd < 0)
 	{
 		perror("oss_open_device");

@@ -7,7 +7,7 @@ MAKEFLAGS += --no-print-directory -s
 # Makefile: Core POSIX C99 & POSIX Implementations
 # ----------------------------------------------------------------
 
-SUBDIRS = rtdo rtgo
+SUBDIRS = rtdo rtgo sound
 
 .PHONY: actions actions-audit actions-logs actions-logs-all actions-rerun actions-cancel hooks ci all help build debug check format clang-format prettier format-c format-docs format-check format-check-c format-check-docs clean install
 

@@ -102,8 +102,8 @@ Para que os scripts funcionem e o Git os execute, é necessário conceder permis
 Conceda permissão de execução ao instalador e execute-o (ele ajustará as permissões dos hooks e registrará o caminho no Git automaticamente):
 
 ```bash
-chmod 0755 .githooks/install.sh
-./.githooks/install.sh
+chmod 0755 make hooks
+make hooks
 ```
 
 ### Opção 2: Configuração Manual Passo a Passo
