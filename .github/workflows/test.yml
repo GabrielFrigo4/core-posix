@@ -11,6 +11,9 @@ concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
 
+permissions:
+    contents: read
+
 env:
     FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -18,6 +21,7 @@ jobs:
     build-and-test:
         name: Build & Verify (${{ matrix.compiler }})
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         strategy:
             fail-fast: false
             matrix:
