@@ -51,7 +51,9 @@ int main(int argc, char **argv)
 	const uint16_t channels = 2;
 	const uint16_t bits = 16;
 
-	int dsp_fd = oss_open_device(device, O_RDONLY, AFMT_S16_LE, (int)channels, (int)sample_rate);
+	int dsp_fd = oss_open_device(
+	    device, O_RDONLY, AFMT_S16_LE, (int)channels, (int)sample_rate
+	);
 	if (dsp_fd < 0)
 	{
 		perror("oss_open_device");

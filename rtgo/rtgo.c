@@ -9,8 +9,8 @@
 #include <paths.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <sys/types.h>
 #include <string.h>
+#include <sys/types.h>
 #include <unistd.h>
 
 extern char **environ;
